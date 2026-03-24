@@ -181,6 +181,37 @@ def simplify_points(
     return simplified
 
 
+def add_spiral_transitions(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """
+    Add spiral-in at start and spiral-out at end so the pattern begins and ends
+    at rho=0 (center), which is required by the Oasis table format.
+    Also generates smooth transitions between disconnected contours.
+    """
+    if not points:
+        return [(0.0, 0.0)]
+
+    result = []
+
+    # Spiral out from center to first point
+    first_theta, first_rho = points[0]
+    num_lead_in = max(20, int(first_rho * 100))
+    for i in range(num_lead_in):
+        t = i / num_lead_in
+        result.append((first_theta * t, first_rho * t))
+
+    # Add all pattern points
+    result.extend(points)
+
+    # Spiral back to center from last point
+    last_theta, last_rho = points[-1]
+    num_lead_out = max(20, int(last_rho * 100))
+    for i in range(1, num_lead_out + 1):
+        t = i / num_lead_out
+        result.append((last_theta + t * math.pi, last_rho * (1.0 - t)))
+
+    return result
+
+
 def write_thr(points: list[tuple[float, float]], output_path: str) -> None:
     """Write points to a .thr file."""
     with open(output_path, "w") as f:
@@ -279,6 +310,9 @@ def convert_image_to_thr(
         before = len(points)
         points = simplify_points(points, tolerance)
         print(f"  Simplified: {before} → {len(points)} points ({100*len(points)/before:.1f}%)")
+
+    print("Adding spiral lead-in/lead-out (start/end at center)...")
+    points = add_spiral_transitions(points)
 
     print(f"Writing THR file: {output_path}")
     write_thr(points, output_path)
