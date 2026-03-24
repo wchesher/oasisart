@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+*.thr
+*_preview.png
+simulated_sand_table.png
+.env/
+venv/
